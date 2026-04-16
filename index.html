@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2dd4a0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rotina">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Rotina Semanal</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1419; --card: #1a2332; --active: #1c3a2a; --active-border: #2dd4a0;
+  --accent: #2dd4a0; --accent-dim: #1a7a5a; --text: #e8edf4; --muted: #7a8ba0;
+  --dim: #4a5a6a; --focus-bg: #2a1f3d; --focus-txt: #c4a6ff; --daily-txt: #7aafff;
+  --done: #2dd4a0; --check-bg: #253040; --check-done: #1a4a35; --divider: #253040;
+  --tip-bg: #1a2030; --tip-border: #2a3545;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: 'Source Sans 3', 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; min-height: 100dvh;
+  padding: 20px 16px env(safe-area-inset-bottom, 0);
+  overscroll-behavior: none;
+}
+.container { max-width: 600px; margin: 0 auto; }
+
+/* Header */
+.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+.header .sub { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.header-actions { display: flex; gap: 6px; }
+.btn-sm {
+  background: transparent; border: 1px solid var(--divider); color: var(--muted);
+  font-size: 12px; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+  font-family: inherit; transition: all 0.2s;
+}
+.btn-sm.active { background: var(--active); border-color: var(--active-border); color: var(--accent); }
+
+/* Tips */
+.tips-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  background: var(--tip-bg); border: 1px solid var(--tip-border);
+  border-radius: 12px; padding: 16px; margin-bottom: 16px;
+}
+.tip-card { background: var(--card); border-radius: 8px; padding: 12px; }
+.tip-card .icon { font-size: 18px; margin-bottom: 4px; }
+.tip-card .title { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.tip-card .desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* Progress */
+.progress-bar {
+  background: var(--card); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px;
+}
+.progress-bar .row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.progress-bar .label { color: var(--muted); }
+.progress-bar .value { color: var(--accent); font-weight: 600; }
+.bar-track { background: var(--check-bg); border-radius: 4px; height: 6px; overflow: hidden; }
+.bar-fill {
+  background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+  height: 100%; border-radius: 4px; transition: width 0.4s ease;
+}
+
+/* Day selector */
+.days { display: flex; gap: 6px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; }
+.day-btn {
+  flex: 1 0 0; min-width: 44px; padding: 10px 4px; border-radius: 10px;
+  border: 1px solid transparent; background: var(--card); color: var(--muted);
+  cursor: pointer; text-align: center; transition: all 0.2s; position: relative;
+  font-family: inherit;
+}
+.day-btn.today { border-color: var(--dim); color: var(--text); }
+.day-btn.selected { border: 2px solid var(--active-border); background: var(--active); color: var(--accent); }
+.day-btn .short { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; }
+.day-btn .emoji { font-size: 18px; margin: 2px 0; }
+.day-btn .status { font-size: 10px; min-height: 13px; }
+.day-btn .dot {
+  position: absolute; top: 3px; right: 5px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--accent);
+}
+
+/* Detail card */
+.detail {
+  background: var(--card); border-radius: 14px; padding: 20px;
+  border: 1px solid var(--divider);
+}
+.detail.is-today { border-color: rgba(45, 212, 160, 0.2); }
+.detail-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.detail-header h2 { font-size: 18px; font-weight: 700; }
+.badge {
+  display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px; letter-spacing: 0.3px;
+  background: var(--focus-bg); color: var(--focus-txt);
+}
+.pct { text-align: right; }
+.pct .big { font-size: 24px; font-weight: 700; }
+.pct .big.complete { color: var(--done); }
+.pct .small { font-size: 11px; color: var(--muted); }
+
+.section-label {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 10px;
+}
+.section-label.focus { color: var(--muted); }
+.section-label.daily { color: var(--daily-txt); }
+.divider-line { height: 1px; background: var(--divider); margin: 8px 0 16px; }
+
+/* Task rows */
+.task-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 12px; margin-bottom: 3px; border-radius: 8px;
+  cursor: pointer; transition: background 0.2s;
+}
+.task-row.done { background: var(--check-done); }
+.checkbox {
+  flex-shrink: 0; width: 22px; height: 22px; border-radius: 6px;
+  border: 2px solid var(--dim); display: flex; align-items: center;
+  justify-content: center; margin-top: 1px; transition: all 0.2s;
+}
+.checkbox.done { border: none; background: var(--done); }
+.checkbox.done::after { content: '✓'; color: var(--bg); font-size: 14px; font-weight: 700; }
+.task-text { font-size: 14px; line-height: 1.5; transition: all 0.2s; }
+.task-text.done { color: var(--muted); text-decoration: line-through; }
+
+.rest-msg { text-align: center; padding: 16px 0 8px; color: var(--muted); font-size: 14px; }
+.footer { text-align: center; padding: 16px 0; font-size: 11px; color: var(--dim); }
+
+/* Install banner */
+.install-banner {
+  background: var(--card); border: 1px solid var(--active-border);
+  border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.install-banner .msg { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.install-banner .msg strong { color: var(--text); }
+.install-btn {
+  background: var(--accent); color: var(--bg); border: none; border-radius: 8px;
+  padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  font-family: inherit; white-space: nowrap;
+}
+.install-dismiss {
+  background: none; border: none; color: var(--dim); font-size: 18px;
+  cursor: pointer; padding: 0 4px;
+}
+</style>
+</head>
+<body>
+
+<div class="container" id="app"></div>
+
+<script>
+// ── Data ──
+const DAILY_TASKS = [
+  "Arrumar as camas",
+  "Louça: sujou, lavou! 🍽️",
+  "Passar pano rápido na pia e fogão após uso",
+  "Recolher lixo dos banheiros e cozinha",
+  "Cesto da bagunça: recolher e devolver itens (10 min)"
+];
+
+const SCHEDULE = [
+  { day:"Segunda-feira", short:"SEG", icon:"🚿", focus:"Banheiros (2)",
+    tasks:["Lavar vasos sanitários, pias, box e azulejos","Limpar espelhos","Trocar toalhas"] },
+  { day:"Terça-feira", short:"TER", icon:"🛏️", focus:"Quartos (2)",
+    tasks:["Tirar pó dos móveis","Trocar roupas de cama","Organizar itens soltos","Aspirar/varrer"] },
+  { day:"Quarta-feira", short:"QUA", icon:"🛋️", focus:"Sala",
+    tasks:["Tirar pó da estante, TV e mesa","Aspirar sofá e tapetes","Varrer/passar pano no chão"] },
+  { day:"Quinta-feira", short:"QUI", icon:"🍳", focus:"Cozinha",
+    tasks:["Limpeza pesada: micro-ondas, forno, geladeira (por fora)","Limpar portas de armários","Limpar azulejos próximos ao fogão"] },
+  { day:"Sexta-feira", short:"SEX", icon:"🧹", focus:"Área de Serviço & Chão",
+    tasks:["Organizar produtos de limpeza","Limpar a máquina de lavar","Passar pano úmido em toda a casa"] },
+  { day:"Sábado", short:"SÁB", icon:"👕", focus:"Manutenção Geral",
+    tasks:["Lavar roupas acumuladas","Trocar panos de prato","Varrer a casa rapidamente"] },
+  { day:"Domingo", short:"DOM", icon:"☀️", focus:"Descanso", tasks:[] }
+];
+
+const PRINCIPLES = [
+  { icon:"⏱️", title:"Regra dos 15 min", text:"Se leva menos de 15 minutos, faça agora. Tarefa adiada vira pilha invisível." },
+  { icon:"🧺", title:"Cesto da bagunça", text:"Um cesto na sala. Jogou tudo lá, devolveu de uma vez no fim do dia." },
+  { icon:"🤝", title:"Donos fixos", text:"Cada pessoa da casa é dona de tarefas específicas. Sem negociação diária." },
+  { icon:"🍽️", title:"Sujou, lavou", text:"Louça do dia a dia: fluxo contínuo. Louça de evento: lote único, sem culpa." }
+];
+
+// ── State ──
+function getWeekKey() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 1);
+  const wk = Math.ceil(((now - start) / 86400000 + start.getDay() + 1) / 7);
+  return now.getFullYear() + '-W' + wk;
+}
+function getTodayIndex() { const d = new Date().getDay(); return d === 0 ? 6 : d - 1; }
+
+const weekKey = getWeekKey();
+const todayIdx = getTodayIndex();
+let selectedDay = todayIdx;
+let showTips = false;
+let checked = {};
+
+// Load from localStorage
+try {
+  const saved = localStorage.getItem('rotina:' + weekKey);
+  if (saved) checked = JSON.parse(saved);
+  // Clean old weeks
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('rotina:') && k !== 'rotina:' + weekKey) localStorage.removeItem(k);
+  }
+} catch(e) {}
+
+function save() {
+  try { localStorage.setItem('rotina:' + weekKey, JSON.stringify(checked)); } catch(e) {}
+}
+
+function toggle(key) {
+  checked[key] = !checked[key];
+  if (!checked[key]) delete checked[key];
+  save();
+  render();
+}
+
+function countDone(dayIdx) {
+  const s = SCHEDULE[dayIdx];
+  let done = 0, total = s.tasks.length + DAILY_TASKS.length;
+  s.tasks.forEach((_, i) => { if (checked[dayIdx+'-m-'+i]) done++; });
+  DAILY_TASKS.forEach((_, i) => { if (checked[dayIdx+'-d-'+i]) done++; });
+  return { done, total };
+}
+
+// ── Render ──
+function render() {
+  const cur = SCHEDULE[selectedDay];
+  const { done: doneCount, total: totalCount } = countDone(selectedDay);
+  const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+  let weekDone = 0, weekTotal = 0;
+  SCHEDULE.forEach((_, i) => { const c = countDone(i); weekDone += c.done; weekTotal += c.total; });
+  const weekPct = weekTotal > 0 ? Math.round((weekDone / weekTotal) * 100) : 0;
+
+  const dateStr = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
+  const weekNum = weekKey.split('-W')[1];
+
+  let html = '';
+
+  // Header
+  html += `
+  <div class="header">
+    <div>
+      <h1>Rotina Semanal</h1>
+      <div class="sub">Semana ${weekNum} · ${dateStr}</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-sm ${showTips ? 'active' : ''}" onclick="showTips=!showTips;render()">💡 Dicas</button>
+      <button class="btn-sm" onclick="if(confirm('Zerar todas as marcações desta semana?')){checked={};save();render();}">Zerar</button>
+    </div>
+  </div>`;
+
+  // Tips
+  if (showTips) {
+    html += '<div class="tips-grid">';
+    PRINCIPLES.forEach(p => {
+      html += `<div class="tip-card">
+        <div class="icon">${p.icon}</div>
+        <div class="title">${p.title}</div>
+        <div class="desc">${p.text}</div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  // Install banner
+  if (window._showInstall && window._deferredPrompt) {
+    html += `<div class="install-banner" id="install-banner">
+      <div class="msg"><strong>Instalar app?</strong><br>Acesse direto da tela inicial, sem navegador.</div>
+      <button class="install-btn" onclick="doInstall()">Instalar</button>
+      <button class="install-dismiss" onclick="window._showInstall=false;render()">×</button>
+    </div>`;
+  }
+
+  // Week progress
+  html += `
+  <div class="progress-bar">
+    <div class="row">
+      <span class="label">Progresso semanal</span>
+      <span class="value">${weekPct}% (${weekDone}/${weekTotal})</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" style="width:${weekPct}%"></div></div>
+  </div>`;
+
+  // Day selector
+  html += '<div class="days">';
+  SCHEDULE.forEach((s, i) => {
+    const isToday = i === todayIdx;
+    const isSel = i === selectedDay;
+    const c = countDone(i);
+    const allDone = c.total > 0 && c.done === c.total;
+    let cls = 'day-btn';
+    if (isSel) cls += ' selected';
+    else if (isToday) cls += ' today';
+
+    let statusHtml = '<div class="status"></div>';
+    if (allDone) statusHtml = '<div class="status" style="color:var(--done)">✓</div>';
+    else if (c.done > 0) statusHtml = `<div class="status" style="color:var(--dim)">${c.done}/${c.total}</div>`;
+
+    html += `<button class="${cls}" onclick="selectedDay=${i};render()">
+      <div class="short">${s.short}</div>
+      <div class="emoji">${s.icon}</div>
+      ${statusHtml}
+      ${isToday ? '<div class="dot"></div>' : ''}
+    </button>`;
+  });
+  html += '</div>';
+
+  // Detail card
+  html += `<div class="detail ${selectedDay === todayIdx ? 'is-today' : ''}">`;
+
+  // Detail header
+  html += `<div class="detail-header">
+    <div>
+      <h2>${cur.icon} ${cur.day}</h2>
+      <span class="badge">${cur.focus}</span>
+    </div>
+    <div class="pct">
+      <div class="big ${pct === 100 ? 'complete' : ''}">${pct}%</div>
+      <div class="small">${doneCount}/${totalCount}</div>
+    </div>
+  </div>`;
+
+  // Main tasks
+  if (cur.tasks.length > 0) {
+    html += '<div class="section-label focus">🎯 Foco do dia</div>';
+    cur.tasks.forEach((task, i) => {
+      const key = selectedDay + '-m-' + i;
+      const d = !!checked[key];
+      html += `<div class="task-row ${d?'done':''}" onclick="toggle('${key}')">
+        <div class="checkbox ${d?'done':''}"></div>
+        <span class="task-text ${d?'done':''}">${task}</span>
+      </div>`;
+    });
+  } else {
+    html += '<div class="rest-msg">Dia de descanso — só a manutenção básica abaixo 🙂</div>';
+  }
+
+  if (cur.tasks.length > 0) html += '<div class="divider-line"></div>';
+
+  // Daily tasks
+  html += '<div class="section-label daily">🔄 Manutenção diária (todos os dias)</div>';
+  DAILY_TASKS.forEach((task, i) => {
+    const key = selectedDay + '-d-' + i;
+    const d = !!checked[key];
+    html += `<div class="task-row ${d?'done':''}" onclick="toggle('${key}')">
+      <div class="checkbox ${d?'done':''}"></div>
+      <span class="task-text ${d?'done':''}">${task}</span>
+    </div>`;
+  });
+
+  html += '</div>'; // detail
+  html += '<div class="footer">Marcações salvas automaticamente · Reseta a cada nova semana</div>';
+
+  document.getElementById('app').innerHTML = html;
+}
+
+// ── PWA Install ──
+window._deferredPrompt = null;
+window._showInstall = false;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window._deferredPrompt = e;
+  window._showInstall = true;
+  render();
+});
+
+function doInstall() {
+  if (window._deferredPrompt) {
+    window._deferredPrompt.prompt();
+    window._deferredPrompt.userChoice.then(() => {
+      window._deferredPrompt = null;
+      window._showInstall = false;
+      render();
+    });
+  }
+}
+
+// ── Service Worker ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ── Init ──
+render();
+</script>
+</body>
+</html>
